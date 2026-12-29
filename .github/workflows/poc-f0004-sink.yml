@@ -1,0 +1,33 @@
+# Copyright (c) 2026 The Jaeger Authors.
+# SPDX-License-Identifier: Apache-2.0
+#
+# Verification harness for the jaegertracing/jaeger PR-preconditions flow.
+# This is a verbatim copy of the upstream job `pull-request-preconditions`
+# from .github/workflows/ci-lint-checks.yaml (which is reached in the upstream
+# CI chain via ci-orchestrator.yml -> ci-orchestrator-stage1.yml ->
+# ci-lint-checks.yaml). The sink is the unmodified upstream composite action
+# .github/actions/block-pr-from-main-branch, invoked exactly as upstream does.
+name: Lint Preconditions (verification)
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  pull-request-preconditions:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: step-security/harden-runner@46b06cea07f9e64621fdf066ba77ac6915163d43 # v2.22.3
+      with:
+        egress-policy: audit # TODO: change to 'egress-policy: block' after a couple of runs
+
+    - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+
+    - uses: ./.github/actions/block-pr-from-main-branch
+
+    - run: |
+        git fetch origin main
+        make lint-nocommit
